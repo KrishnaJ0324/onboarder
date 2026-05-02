@@ -1,0 +1,19 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: docbot
+      POSTGRES_PASSWORD: docbot
+      POSTGRES_DB: docbot
+    ports:
+      - "5432:5432"
+    volumes:
+      - docbot_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U docbot"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  docbot_pg:
