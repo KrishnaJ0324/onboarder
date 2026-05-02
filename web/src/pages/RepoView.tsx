@@ -37,37 +37,52 @@ export default function RepoView() {
       await api.refreshRepo(id);
 
       const start = Date.now();
-      const TIMEOUT_MS = 3 * 60 * 1000;
+      const TIMEOUT_MS = 5 * 60 * 1000;
+
+      const finish = (newPaths: FileItem[], updated: FileItem[], reason: "done" | "timeout") => {
+        if (pollRef.current !== null) {
+          window.clearInterval(pollRef.current);
+          pollRef.current = null;
+        }
+        setRefreshing(false);
+        if (reason === "timeout") {
+          setRefreshMsg("Refresh is taking longer than expected — check the server logs.");
+        } else {
+          setRefreshMsg(
+            newPaths.length || updated.length
+              ? `Done. ${newPaths.length} new, ${updated.length} updated.`
+              : "Refresh finished — no new commits to process."
+          );
+        }
+      };
 
       if (pollRef.current !== null) window.clearInterval(pollRef.current);
       pollRef.current = window.setInterval(async () => {
         try {
-          const current = await load();
+          const [current, status] = await Promise.all([load(), api.refreshStatus(id)]);
           const newPaths = current.filter((f) => !baseline.has(f.path));
           const updated = current.filter(
             (f) => baseline.has(f.path) && baselineUpdated.get(f.path) !== f.narrative_updated_at
           );
 
-          if (newPaths.length || updated.length) {
-            setRefreshMsg(
-              `Updated: ${newPaths.length} new file(s), ${updated.length} changed file(s). Still processing…`
-            );
+          if (status.running) {
+            if (newPaths.length || updated.length) {
+              setRefreshMsg(
+                `Updated: ${newPaths.length} new file(s), ${updated.length} changed file(s). Still processing…`
+              );
+            }
+          } else {
+            finish(newPaths, updated, "done");
+            return;
           }
 
           if (Date.now() - start > TIMEOUT_MS) {
-            window.clearInterval(pollRef.current!);
-            pollRef.current = null;
-            setRefreshing(false);
-            setRefreshMsg(
-              newPaths.length || updated.length
-                ? `Done. ${newPaths.length} new, ${updated.length} updated.`
-                : "Refresh finished — no new commits to process (or all skipped as binaries/unchanged)."
-            );
+            finish(newPaths, updated, "timeout");
           }
         } catch {
           /* keep polling */
         }
-      }, 4000);
+      }, 3000);
     } catch (e) {
       setRefreshing(false);
       setRefreshMsg(`Refresh failed: ${(e as Error).message}`);
@@ -90,7 +105,7 @@ export default function RepoView() {
       {refreshMsg && <div className="panel muted" style={{ fontSize: 13 }}>{refreshMsg}</div>}
 
       <div className="panel">
-        <h2>Start here</h2>
+        <h2>Main files</h2>
         {startHere.length === 0 && <div className="muted">Backfill in progress — refresh in a minute.</div>}
         <ul className="file-list">
           {startHere.map((f) => (

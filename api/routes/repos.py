@@ -67,8 +67,23 @@ async def refresh_repo(repo_id: int, bg: BackgroundTasks):
     if not row:
         raise HTTPException(404, "Repo not found")
     from ..services.backfill import backfill_repo
-    bg.add_task(backfill_repo, repo_id, 20)
+    from ..services import refresh_state
+
+    async def run():
+        try:
+            await backfill_repo(repo_id, 20)
+        finally:
+            refresh_state.mark_finished(repo_id)
+
+    refresh_state.mark_started(repo_id)  # mark synchronously so an immediate status poll sees it
+    bg.add_task(run)
     return {"ok": True, "queued": True}
+
+
+@router.get("/{repo_id}/refresh-status")
+async def refresh_status(repo_id: int):
+    from ..services import refresh_state
+    return {"running": refresh_state.is_running(repo_id)}
 
 
 @router.delete("/{repo_id}")

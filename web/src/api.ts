@@ -48,6 +48,8 @@ export const api = {
     fetch(`/api/repos/${id}/refresh`, { method: "POST" }).then(
       j<{ ok: boolean; queued: boolean }>
     ),
+  refreshStatus: (id: number) =>
+    fetch(`/api/repos/${id}/refresh-status`).then(j<{ running: boolean }>),
   listFiles: (repoId: number) =>
     fetch(`/api/repos/${repoId}/files`).then(j<FileItem[]>),
   startHere: (repoId: number) =>

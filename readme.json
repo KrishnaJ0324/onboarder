@@ -1,0 +1,87 @@
+{
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "title": "DreaserousMicroPlatform - README Schema",
+    "type": "object",
+    "required": ["service_metadata", "overview", "api_documentation", "development", "deployment", "latest_commit"],
+    "properties": {
+        "service_metadata": {
+            "type": "object",
+            "required": ["name", "version", "description", "maintainer"],
+            "properties": {
+                "name": { "type": "string", "pattern": "^(int|ext)-(simple|complex|ai-based|ai-enabled)-[a-z][a-z0-9]*(-[a-z0-9]+)*-(service|gateway|processor|engine|connector)$" },
+                "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+                "description": { "type": "string", "minLength": 20, "maxLength": 300 },
+                "maintainer": {
+                    "type": "object",
+                    "required": ["team", "email"],
+                    "properties": {
+                        "team": { "type": "string" },
+                        "email": { "type": "string", "format": "email" }
+                    }
+                }
+            }
+        },
+        "overview": {
+            "type": "object",
+            "required": ["purpose", "key_features"],
+            "properties": {
+                "purpose": { "type": "string", "minLength": 50 },
+                "key_features": { "type": "array", "items": { "type": "string" }, "minItems": 2, "maxItems": 8 },
+                "dependencies": { "type": "array", "items": { "type": "string" } }
+            }
+        },
+        "api_documentation": {
+            "type": "object",
+            "required": ["base_url", "authentication"],
+            "properties": {
+                "base_url": { "type": "string", "format": "uri" },
+                "authentication": { "type": "string", "enum": ["jwt", "api-key", "oauth", "none"] },
+                "swagger_url": { "type": "string", "format": "uri" },
+                "key_endpoints": { "type": "array", "items": { "type": "object", "properties": { "path": { "type": "string" }, "method": { "type": "string" }, "description": { "type": "string" } } } }
+            }
+        },
+        "development": {
+            "type": "object",
+            "required": ["setup_instructions", "start_command"],
+            "properties": {
+                "setup_instructions": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+                "start_command": { "type": "string" },
+                "test_command": { "type": "string" },
+                "build_command": { "type": "string" }
+            }
+        },
+        "deployment": {
+            "type": "object",
+            "required": ["docker_image", "environment_variables"],
+            "properties": {
+                "docker_image": { "type": "string" },
+                "environment_variables": { "type": "array", "items": { "type": "object", "required": ["name", "description"], "properties": { "name": { "type": "string" }, "description": { "type": "string" }, "required": { "type": "boolean" } } } }
+            }
+        },
+        "latest_commit": {
+            "type": "object",
+            "required": ["sha", "author", "message", "file_changes"],
+            "properties": {
+                "sha": { "type": "string", "pattern": "^[0-9a-f]{7,40}$" },
+                "short_sha": { "type": "string", "pattern": "^[0-9a-f]{7}$" },
+                "author": { "type": "string" },
+                "message": { "type": "string" },
+                "committed_at": { "type": "string", "format": "date-time" },
+                "file_changes": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "required": ["path", "what_md"],
+                        "properties": {
+                            "path": { "type": "string" },
+                            "what_md": { "type": "string" },
+                            "why_md": { "type": "string" },
+                            "confidence": { "type": "string", "enum": ["high", "medium", "low"] }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "additionalProperties": false
+}

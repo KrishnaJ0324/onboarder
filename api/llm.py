@@ -1,10 +1,14 @@
 """Anthropic Haiku wrapper. Strict JSON output with retry-repair. Prompt caching on prior context."""
 import json
+from pathlib import Path
 from anthropic import AsyncAnthropic
 from pydantic import ValidationError
 
 from .config import settings
 from .models import LLMNarrativeOutput
+
+_README_SCHEMA_PATH = Path(__file__).resolve().parent.parent / "readme.json"
+README_SCHEMA_TEXT = _README_SCHEMA_PATH.read_text(encoding="utf-8")
 
 _client = AsyncAnthropic(api_key=settings.anthropic_api_key)
 MODEL = settings.anthropic_model
@@ -135,15 +139,15 @@ async def explain_file(path: str, content: str) -> str:
 README_MODULE_SYSTEM = """You summarize one module of a codebase for a README.
 Given the per-file narratives below, produce 3-5 sentences describing this module's purpose, what it contains, and how it relates to the rest of the system. Plain prose."""
 
-README_FINAL_SYSTEM = """You write a README.md for an open-source backend service.
-Use the module summaries below. Output a complete README in markdown with these sections (in this order):
-# <repo name>
-## Overview  (2-3 sentences, plain English)
-## Key Modules  (one short paragraph per module)
-## How It Works  (3-6 sentences on the request lifecycle / main flow)
-## Getting Started  (placeholder install/run steps)
-
-Output only the markdown. No commentary."""
+README_DOC_SYSTEM = (
+    "You produce a structured README as JSON for an open-source backend service.\n"
+    "Output ONLY a single JSON object matching the JSON Schema below. No prose, no fences.\n"
+    "Use the module summaries to fill values truthfully. For unknown fields, use sensible "
+    "placeholders that satisfy the schema (e.g. semver '0.1.0', authentication 'none', a docker "
+    "image tag derived from the repo name). Do NOT include a 'latest_commit' key — the caller "
+    "fills that. Omit '$schema' and 'additionalProperties' meta-keys; output only the data object.\n\n"
+    "SCHEMA:\n" + README_SCHEMA_TEXT
+)
 
 
 async def summarize_module(module_path: str, file_narratives: list[tuple[str, str]]) -> str:
@@ -159,12 +163,39 @@ async def summarize_module(module_path: str, file_narratives: list[tuple[str, st
     return resp.content[0].text
 
 
-async def assemble_readme(repo_full_name: str, module_summaries: list[tuple[str, str]]) -> str:
-    body = "\n\n".join(f"## {m}\n{s}" for m, s in module_summaries if s)
+async def _repair_generic_json(broken: str, schema_hint: str) -> str:
     resp = await _client.messages.create(
         model=MODEL,
         max_tokens=2000,
-        system=README_FINAL_SYSTEM,
-        messages=[{"role": "user", "content": f"REPO: {repo_full_name}\n\nMODULE SUMMARIES:\n{body[:14000]}"}],
+        system="You repair invalid JSON. Output ONLY a single valid JSON object matching the requested schema. No prose, no fences.",
+        messages=[
+            {
+                "role": "user",
+                "content": (
+                    f"Repair this into valid JSON matching this schema:\n{schema_hint}\n\n"
+                    "Do not invent new content, just fix the structure:\n\n" + broken
+                ),
+            }
+        ],
     )
     return resp.content[0].text
+
+
+async def generate_readme_doc(repo_full_name: str, module_summaries: list[tuple[str, str]]) -> dict:
+    """Returns a dict matching readme.json (minus latest_commit). Caller validates + fills latest_commit."""
+    body = "\n\n".join(f"## {m}\n{s}" for m, s in module_summaries if s)
+    resp = await _client.messages.create(
+        model=MODEL,
+        max_tokens=2500,
+        system=README_DOC_SYSTEM,
+        messages=[{"role": "user", "content": f"REPO: {repo_full_name}\n\nMODULE SUMMARIES:\n{body[:14000]}"}],
+    )
+    raw = _strip_fences(resp.content[0].text)
+    for attempt in range(2):
+        try:
+            return json.loads(raw)
+        except json.JSONDecodeError:
+            if attempt == 0:
+                raw = _strip_fences(await _repair_generic_json(raw, README_SCHEMA_TEXT))
+                continue
+            raise
