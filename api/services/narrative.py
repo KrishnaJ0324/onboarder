@@ -10,10 +10,16 @@ log = logging.getLogger(__name__)
 
 SKIP_EXTENSIONS = {".png", ".jpg", ".jpeg", ".gif", ".pdf", ".lock", ".min.js", ".map", ".svg", ".ico", ".woff", ".woff2"}
 SKIP_PATH_PARTS = {"node_modules", "dist", "build", ".next", "__pycache__", "venv", ".venv"}
+# README is the artifact docbot itself rewrites — never treat its changes as
+# a tracked file event, otherwise the latest entry on every repo becomes the
+# README refresh instead of the real code change that triggered it.
+SKIP_BASENAMES = {"readme.md", "readme.rst", "readme.txt", "readme"}
 
 
 def _should_skip_path(path: str) -> bool:
     lower = path.lower()
+    if lower.rsplit("/", 1)[-1] in SKIP_BASENAMES:
+        return True
     if any(part in path.split("/") for part in SKIP_PATH_PARTS):
         return True
     return any(lower.endswith(ext) for ext in SKIP_EXTENSIONS)
