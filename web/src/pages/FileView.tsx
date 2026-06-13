@@ -46,7 +46,7 @@ export default function FileView() {
             {showNarrative ? "Hide explanation" : "Explain this file"}
           </button>
           <span className="muted" style={{ fontSize: 12 }}>
-            Shows the rolling narrative docbot maintains for this file.
+            Shows the rolling narrative Onboarder maintains for this file.
           </span>
         </div>
         {showNarrative && (

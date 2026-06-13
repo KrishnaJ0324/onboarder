@@ -21,7 +21,7 @@ async def lifespan(app: FastAPI):
     await close_pool()
 
 
-app = FastAPI(title="docbot", lifespan=lifespan)
+app = FastAPI(title="Onboarder", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -39,4 +39,4 @@ app.include_router(explain_routes.router)
 
 @app.get("/")
 async def root():
-    return {"service": "docbot", "ok": True}
+    return {"service": "onboarder", "ok": True}

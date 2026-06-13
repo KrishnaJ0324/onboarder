@@ -1,4 +1,4 @@
-# docbot
+# Onboarder
 
 Auto-doc service for BaaS service repos. Connect a GitHub repo + PAT through the dashboard; on every push, an LLM (Claude Haiku) writes a per-file "what changed and why" entry, updates a rolling per-file narrative, and opens a PR to refresh the repo's `README.md`.
 

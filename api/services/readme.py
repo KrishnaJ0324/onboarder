@@ -28,7 +28,7 @@ async def _build_latest_commit(repo_id: int) -> LatestCommit | None:
         SELECT sha, message, author, committed_at
         FROM commits
         WHERE repo_id = $1
-          AND (message IS NULL OR message NOT LIKE 'docs: refresh README via docbot%%')
+          AND (message IS NULL OR message NOT LIKE 'docs: refresh README via %%')
         ORDER BY committed_at DESC NULLS LAST, id DESC
         LIMIT 1
         """,
@@ -240,7 +240,7 @@ async def regenerate_readme_pr(repo_id: int) -> None:
     existing_sha = await github.get_file_sha(full_name, pat, "README.md", base_branch)
     await github.put_file(
         full_name, pat, "README.md", readme_md,
-        message="docs: refresh README via docbot", branch=base_branch, sha=existing_sha,
+        message="docs: refresh README via Onboarder", branch=base_branch, sha=existing_sha,
     )
 
     await pool().execute(

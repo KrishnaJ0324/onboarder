@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-`docbot` is an auto-documentation service for a multi-repo BaaS platform. A user connects a GitHub repo + PAT through the React dashboard; on every push, Claude Haiku writes a per-file "what changed and why" entry, updates a rolling per-file narrative, and opens a PR to refresh the repo's `README.md`. Audience: open-source contributors who land on a service repo cold and need to understand how it got this way.
+`Onboarder` is an auto-documentation service for a multi-repo BaaS platform. A user connects a GitHub repo + PAT through the React dashboard; on every push, Claude Haiku writes a per-file "what changed and why" entry, updates a rolling per-file narrative, and opens a PR to refresh the repo's `README.md`. Audience: open-source contributors who land on a service repo cold and need to understand how it got this way.
 
 ## Commands
 

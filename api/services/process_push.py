@@ -33,10 +33,10 @@ async def process_push(repo_id: int, payload: dict) -> None:
         sha = commit_summary.get("id") or commit_summary.get("sha")
         if not sha:
             continue
-        # Skip docbot's own README refresh commits to avoid a feedback loop
+        # Skip Onboarder's own README refresh commits to avoid a feedback loop
         msg = (commit_summary.get("message") or "").strip()
-        if msg.startswith("docs: refresh README via docbot"):
-            log.info("process_push: skipping docbot self-commit %s", sha)
+        if msg.startswith("docs: refresh README via "):
+            log.info("process_push: skipping Onboarder self-commit %s", sha)
             continue
         # Idempotency: skip if we've already processed this commit
         seen = await pool().fetchval("SELECT 1 FROM commits WHERE repo_id=$1 AND sha=$2", repo_id, sha)

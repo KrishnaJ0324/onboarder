@@ -30,11 +30,11 @@ async def backfill_repo(repo_id: int, limit: int = 50) -> None:
     new_commit_recorded = False
     for commit in reversed(commits):  # oldest first
         sha = commit["sha"]
-        # Skip docbot's own README refresh commits so they don't pollute the
+        # Skip Onboarder's own README refresh commits so they don't pollute the
         # latest-commit section or burn LLM cycles.
         msg_preview = ((commit.get("commit") or {}).get("message") or "").strip()
-        if msg_preview.startswith("docs: refresh README via docbot"):
-            log.info("backfill: skipping docbot self-commit %s", sha[:7])
+        if msg_preview.startswith("docs: refresh README via "):
+            log.info("backfill: skipping Onboarder self-commit %s", sha[:7])
             continue
         seen = await pool().fetchval(
             "SELECT 1 FROM commits WHERE repo_id=$1 AND sha=$2", repo_id, sha
